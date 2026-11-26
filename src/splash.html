@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WIPE</title>
+  <style>
+    @font-face {
+      font-family: 'LostInSouth';
+      src: url('assets/LostInSouth.ttf') format('truetype');
+    }
+
+    @font-face {
+      font-family: 'Satoshi';
+      src: url('assets/fonts/Satoshi/Satoshi-Medium.woff2') format('woff2');
+      font-weight: 400 500;
+    }
+
+    @font-face {
+      font-family: 'Satoshi';
+      src: url('assets/fonts/Satoshi/Satoshi-Bold.woff2') format('woff2');
+      font-weight: 600 700;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    body {
+      padding: 10px;
+      font-family: 'Satoshi', 'Segoe UI', sans-serif;
+      color: #f2f2f4;
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #080809 url('assets/splash_bg.jpg') center / cover;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 18px 42px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 34px 38px;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(7, 7, 8, 0.9) 0%, rgba(7, 7, 8, 0.42) 72%),
+        linear-gradient(0deg, rgba(7, 7, 8, 0.95) 0%, rgba(7, 7, 8, 0.15) 75%);
+    }
+
+    .card > * {
+      position: relative;
+    }
+
+    h1 {
+      font-family: 'LostInSouth', 'Satoshi', sans-serif;
+      font-weight: 400;
+      font-size: 64px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    p {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(242, 242, 244, 0.62);
+    }
+
+    .bar {
+      position: relative;
+      margin-top: 18px;
+      height: 3px;
+      width: 180px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 40%;
+      border-radius: 999px;
+      background: #f2f2f4;
+      animation: slide 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+
+    @keyframes slide {
+      from {
+        left: -40%;
+      }
+
+      to {
+        left: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>WIPE</h1>
+    <p role="status">Starting WIPE V11.1</p>
+    <div class="bar"></div>
+  </div>
+</body>
+
+</html>

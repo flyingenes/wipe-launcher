@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WIPE Launcher</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="is-welcome">
+
+  <!-- ============ WELCOME (plays once after the splash) ============ -->
+  <div class="welcome" id="welcome" aria-hidden="true">
+    <div class="welcome__art" id="welcomeArt"></div>
+    <div class="welcome__stage">
+      <div class="welcome__mask"><div class="welcome__mark">WIPE</div></div>
+      <div class="welcome__rule"></div>
+      <div class="welcome__greet">
+        <span class="welcome__hello" id="welcomeHello">Welcome back,</span>
+        <span class="welcome__name" id="welcomeName"></span>
+      </div>
+      <div class="welcome__meta" id="welcomeMeta"></div>
+    </div>
+    <div class="welcome__skip" data-i18n="welcome.skip">Click to skip</div>
+  </div>
+
+  <div class="app" id="app" data-tab="home">
+
+    <!-- Backdrop art (home hero) with parallax + vignette, veiled on inner pages -->
+    <div class="backdrop" aria-hidden="true">
+      <div class="backdrop__img" id="backdropA"></div>
+      <div class="backdrop__img" id="backdropB"></div>
+      <div class="backdrop__vignette"></div>
+      <div class="backdrop__veil"></div>
+    </div>
+
+    <!-- ============ NAVBAR ============ -->
+    <header class="navbar">
+      <div class="navbar__left">
+        <button class="wordmark" onclick="switchTab('home')" title="WIPE">WIPE</button>
+      </div>
+
+      <nav class="navbar__center" id="navbarCenter">
+        <button class="nav-link active" data-tab="home" data-i18n="nav.home">Home</button>
+        <button class="nav-link" data-tab="instances" data-i18n="nav.versions">Versions</button>
+        <button class="nav-link" data-tab="mods" data-i18n="nav.browse">Browse</button>
+        <button class="nav-link" data-tab="skins" data-i18n="nav.skins">Skins</button>
+        <button class="nav-link" data-tab="console" data-i18n="nav.console">Console</button>
+        <span class="navbar__indicator" id="navIndicator" aria-hidden="true"></span>
+      </nav>
+
+      <div class="navbar__right">
+        <button class="nav-update-pill" id="btnNavUpdate" hidden>
+          <span class="nav-update-pill__dot" aria-hidden="true"></span>
+          <i data-icon="download-cloud-02"></i>
+          <span id="navUpdateLabel" data-i18n="updater.navPill">Update</span>
+        </button>
+        <button class="nav-btn" data-tab="settings" data-i18n-title="nav.settings" title="Settings">
+          <i data-icon="settings-02"></i>
+        </button>
+        <button class="nav-btn nav-btn--avatar" id="btnAccountMenu" data-i18n-title="nav.accounts" title="Accounts">
+          <img src="assets/steve_face.png" alt="" id="navAvatar" />
+        </button>
+
+        <div class="win-controls">
+          <button class="win-btn" id="btnMinimize" title="Minimize"><i data-icon="minus"></i></button>
+          <button class="win-btn" id="btnMaximize" title="Maximize"><i data-icon="square"></i></button>
+          <button class="win-btn win-btn--close" id="btnClose" title="Close"><i data-icon="x-close"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ VIEWPORT ============ -->
+    <main class="viewport">
+
+      <!-- HOME -->
+      <section class="view view--home active" id="view-home">
+        <div class="hero">
+          <div class="hero__eyebrow" id="homeGreetingTitle">Welcome back, <span id="homePcUsername">Boss</span></div>
+          <h1 class="hero__title" id="heroInstanceTitle">Loading</h1>
+          <div class="hero__sub" id="heroInstanceDesc"></div>
+
+          <div class="hero__meta" id="heroMeta"></div>
+
+          <div class="hero__actions">
+            <button class="btn btn-primary btn-lg" id="btnLaunchGame">
+              <i data-icon="play"></i>
+              <span id="launchBtnText" data-i18n="game.launch">Launch Game</span>
+            </button>
+            <button class="btn btn-ghost btn-lg btn-icon" id="btnOpenCurrentFolder" data-i18n-title="play.instanceFolder" title="Instance Folder">
+              <i data-icon="folder"></i>
+            </button>
+            <button class="btn btn-ghost btn-lg btn-icon" onclick="switchTab('mods')" data-i18n-title="home.browseMods" title="Browse mods">
+              <i data-icon="download-cloud-02"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="recents">
+          <div class="recents__head">
+            <span class="eyebrow" data-i18n="home.yourVersions">Your versions</span>
+            <span class="recents__status">
+              <span id="homeSystemHost">Windows PC</span>
+              <span class="dot-sep"></span>
+              <span id="homeSystemMem">16 GB</span>
+              <span class="dot-sep"></span>
+              <span id="homeAppVersion">WIPE V11.1</span>
+            </span>
+          </div>
+          <div class="recents__row" id="quickInstancesGrid"></div>
+        </div>
+      </section>
+
+      <!-- VERSIONS (instances) -->
+      <section class="view" id="view-instances">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title" data-i18n="instances.title">Versions</h1>
+            <p class="page-desc" data-i18n="instances.desc">Isolated Minecraft folders, mod loaders, and memory allocation</p>
+          </div>
+          <button class="btn btn-primary" onclick="openNewInstanceModal()">
+            <i data-icon="plus"></i><span data-i18n="instances.create">New Version</span>
+          </button>
+        </div>
+        <div class="icard-grid" id="instancesListGrid"></div>
+      </section>
+
+      <!-- BROWSE (mods) -->
+      <section class="view view--browse" id="view-mods">
+        <aside class="side-panel">
+          <div class="target-card">
+            <span class="eyebrow" data-i18n="mods.installingTo">Installing to</span>
+            <div class="target-card__name" id="browseTargetName">-</div>
+            <div class="target-card__meta" id="browseTargetMeta"></div>
+          </div>
+
+          <div class="side-group">
+            <span class="eyebrow" data-i18n="mods.content">Content</span>
+            <input type="hidden" id="filterProjectType" value="mod" />
+            <div class="side-list" id="projectTypeList">
+              <button class="side-item active" data-value="mod"><i data-icon="package"></i><span data-i18n="mods.typeMods">Mods</span></button>
+              <button class="side-item" data-value="resourcepack"><i data-icon="paint-pour"></i><span data-i18n="mods.typeResourcepacks">Resource packs</span></button>
+              <button class="side-item" data-value="shader"><i data-icon="sun"></i><span data-i18n="mods.typeShaders">Shaders</span></button>
+            </div>
+          </div>
+
+          <div class="side-group" id="loaderFilterGroup">
+            <span class="eyebrow" data-i18n="mods.loader">Loader</span>
+            <input type="hidden" id="filterModLoader" value="" />
+            <div class="side-list" id="loaderFilterList">
+              <button class="side-item active" data-value=""><i data-icon="grid-01"></i><span data-i18n="mods.allLoaders">All loaders</span></button>
+              <button class="side-item" data-value="fabric"><span class="loader-mark" data-loader="fabric">Fa</span><span>Fabric</span></button>
+              <button class="side-item" data-value="forge"><span class="loader-mark" data-loader="forge">Fo</span><span>Forge</span></button>
+              <button class="side-item" data-value="neoforge"><span class="loader-mark" data-loader="neoforge">Ne</span><span>NeoForge</span></button>
+              <button class="side-item" data-value="quilt"><span class="loader-mark" data-loader="quilt">Qu</span><span>Quilt</span></button>
+            </div>
+          </div>
+
+          <div class="side-group">
+            <span class="eyebrow" data-i18n="mods.gameVersion">Game version</span>
+            <select class="input" id="filterModVersion">
+              <option value="" data-i18n="mods.allVersions">All versions</option>
+            </select>
+          </div>
+
+          <div class="side-group">
+            <span class="eyebrow" data-i18n="mods.sortBy">Sort by</span>
+            <select class="input" id="filterModSort">
+              <option value="downloads" data-i18n="mods.sortDownloads">Most downloads</option>
+              <option value="follows" data-i18n="mods.sortFollows">Most followed</option>
+              <option value="newest" data-i18n="mods.sortNewest">Newest</option>
+              <option value="updated" data-i18n="mods.sortUpdated">Recently updated</option>
+            </select>
+          </div>
+
+          <div class="side-foot">
+            <i data-icon="modrinth"></i><span data-i18n="mods.poweredBy">Powered by Modrinth</span>
+          </div>
+        </aside>
+
+        <div class="browse-main">
+          <div class="browse-topbar">
+            <div class="segmented" id="browseContentSegmented">
+              <button class="segmented__opt active" data-type="mod"><i data-icon="package"></i><span data-i18n="mods.typeMods">Mods</span></button>
+              <button class="segmented__opt" data-type="resourcepack"><i data-icon="paint-pour"></i><span data-i18n="mods.typeResourcepacks">Resource packs</span></button>
+              <button class="segmented__opt" data-type="shader"><i data-icon="sun"></i><span data-i18n="mods.typeShaders">Shaders</span></button>
+            </div>
+          </div>
+          <div class="searchbar">
+            <div class="input-icon">
+              <i data-icon="search-md"></i>
+              <input type="text" class="input" id="modSearchInput" data-i18n-ph="mods.searchPh" placeholder="Search mods..." />
+            </div>
+            <button class="btn btn-primary" id="btnSearchMods">
+              <span data-i18n="mods.search">Search</span>
+            </button>
+          </div>
+          <div class="mcard-grid" id="modsListContainer"></div>
+        </div>
+      </section>
+
+      <!-- SKINS (skin manager) -->
+      <section class="view view--skins" id="view-skins">
+        <div class="skins-grid">
+          <!-- Left: Preview stage -->
+          <div class="skin-stage">
+            <div class="skin-stage__header">
+              <span class="eyebrow" data-i18n="skins.activePlayer">Active Player</span>
+              <div class="skin-stage__player" id="skinStagePlayerName">Player</div>
+              <div class="skin-stage__chips">
+                <span class="chip chip--brand" id="skinBadgeSource">Ely.by Skin</span>
+                <span class="chip" id="skinBadgeModel">Classic (4px)</span>
+                <span class="chip" id="skinBadgeCape" style="display:none"><i data-icon="check"></i><span data-i18n="skins.hasCape">Cape active</span></span>
+              </div>
+            </div>
+
+            <div class="skin-stage__viewport">
+              <canvas id="skinCanvas" width="64" height="128"></canvas>
+            </div>
+
+            <div class="skin-stage__controls">
+              <div class="segmented" id="skinModelSegmented">
+                <button class="segmented__opt active" data-model="classic" data-i18n="skins.modelClassic">Classic</button>
+                <button class="segmented__opt" data-model="slim" data-i18n="skins.modelSlim">Slim</button>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btnFlipSkin">
+                <i data-icon="refresh-cw-01"></i><span id="skinFlipLabel" data-i18n="skins.flipBack">Back</span>
+              </button>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="btnApplySkin">
+              <i data-icon="check"></i><span data-i18n="skins.apply">Equip Skin</span>
+            </button>
+          </div>
+
+          <!-- Right: Sources and preset selection -->
+          <div class="skin-sources">
+            <!-- Ely.by Sync Card -->
+            <div class="skin-card skin-card--ely">
+              <div class="skin-card__head">
+                <div class="skin-card__icon"><i data-icon="globe-01"></i></div>
+                <div>
+                  <h3 class="skin-card__title" data-i18n="skins.elyTitle">Ely.by Integration</h3>
+                  <p class="skin-card__desc" data-i18n="skins.elyDesc">Direct sync with your Ely.by skin and cape. Zero setup needed.</p>
+                </div>
+              </div>
+              <div class="ely-status-banner" id="elyAccountStatusBanner" style="display:none; margin-bottom: 12px;"></div>
+              <div class="skin-card__row">
+                <div class="input-icon">
+                  <i data-icon="user-01"></i>
+                  <input type="text" class="input" id="inputElyUsername" data-i18n-ph="skins.elyPlaceholder" placeholder="Ely.by username, e.g. Notch" />
+                </div>
+                <button class="btn btn-primary" id="btnFetchElySkin">
+                  <i data-icon="download-01"></i><span data-i18n="skins.loadEly">Load from Ely.by</span>
+                </button>
+                <button class="btn btn-ely" id="btnOpenElyLoginModal" title="Authorize your Ely.by account">
+                  <img src="assets/logo-ely.png" alt="" class="ely-btn-icon" /><span>Authorize Ely.by</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Minecraft Nickname Card -->
+            <div class="skin-card">
+              <div class="skin-card__head">
+                <div class="skin-card__icon"><i data-icon="user-01"></i></div>
+                <div>
+                  <h3 class="skin-card__title" data-i18n="skins.mojangTitle">Minecraft Nickname</h3>
+                  <p class="skin-card__desc" data-i18n="skins.mojangDesc">Copy the skin of any official Minecraft player</p>
+                </div>
+              </div>
+              <div class="skin-card__row">
+                <div class="input-icon">
+                  <i data-icon="search-md"></i>
+                  <input type="text" class="input" id="inputMojangUsername" data-i18n-ph="skins.mojangPlaceholder" placeholder="Player username" />
+                </div>
+                <button class="btn btn-secondary" id="btnFetchMojangSkin">
+                  <i data-icon="download-01"></i><span data-i18n="skins.loadMojang">Fetch Skin</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Custom Local File Card -->
+            <div class="skin-card">
+              <div class="skin-card__head">
+                <div class="skin-card__icon"><i data-icon="file-02"></i></div>
+                <div>
+                  <h3 class="skin-card__title" data-i18n="skins.customTitle">Custom Skin File</h3>
+                  <p class="skin-card__desc" data-i18n="skins.customDesc">Import any 64x64 or 64x32 PNG skin from your computer</p>
+                </div>
+              </div>
+              <div class="skin-card__row">
+                <button class="btn btn-secondary" id="btnBrowseCustomSkin">
+                  <i data-icon="folder-download"></i><span data-i18n="skins.browseFile">Browse .PNG File</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Preset / Library -->
+            <div class="skin-presets">
+              <span class="eyebrow" data-i18n="skins.presetsTitle">Saved Presets</span>
+              <div class="skin-presets__row" id="skinPresetsGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONSOLE -->
+      <section class="view view--console" id="view-console">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title" data-i18n="console.title">Console</h1>
+            <p class="page-desc" data-i18n="console.desc">Live game output, launcher events and crash diagnostics</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn-secondary" id="btnClearConsole">
+              <i data-icon="trash-01"></i><span data-i18n="console.clear">Clear</span>
+            </button>
+            <button class="btn btn-primary" id="btnCopyLogs">
+              <i data-icon="copy-01"></i><span data-i18n="console.copyLogs">Copy Logs</span>
+            </button>
+          </div>
+        </div>
+        <div class="console" id="consoleViewer">
+          <div class="log-entry log--info">
+            <span class="log-t">--:--:--</span>
+            <span class="log-badge">WIPE/START</span>
+            <span class="log-text">WIPE launcher initialized. Ready to play.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view view--settings" id="view-settings">
+        <aside class="side-panel settings-nav">
+          <span class="eyebrow" data-i18n="settings.groupLauncher">Launcher</span>
+          <div class="side-list">
+            <button class="side-item active" data-panel="appearance"><i data-icon="paint-pour"></i><span data-i18n="settings.navAppearance">Appearance</span></button>
+            <button class="side-item" data-panel="preferences"><i data-icon="sliders-04"></i><span data-i18n="settings.navPreferences">Preferences</span></button>
+          </div>
+          <span class="eyebrow" data-i18n="settings.groupGame">Game</span>
+          <div class="side-list">
+            <button class="side-item" data-panel="java"><i data-icon="cpu-chip-01"></i><span data-i18n="settings.navJava">Java &amp; Memory</span></button>
+            <button class="side-item" data-panel="display"><i data-icon="monitor-01"></i><span data-i18n="settings.navDisplay">Display</span></button>
+          </div>
+          <span class="eyebrow" data-i18n="settings.groupPlayers">Players</span>
+          <div class="side-list">
+            <button class="side-item" data-panel="accounts"><i data-icon="users-01"></i><span data-i18n="settings.navAccounts">Accounts</span></button>
+          </div>
+        </aside>
+
+        <div class="settings-body">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title" id="settingsPanelTitle" data-i18n="settings.navAppearance">Appearance</h1>
+              <p class="page-desc" id="settingsPanelDesc" data-i18n="settings.appearanceDesc">Choose your preferred client visual theme.</p>
+            </div>
+            <button class="btn btn-primary" id="btnSaveSettings">
+              <i data-icon="save-01"></i><span data-i18n="settings.save">Save Settings</span>
+            </button>
+          </div>
+
+          <!-- Appearance -->
+          <div class="settings-panel active" data-panel="appearance">
+            <div class="theme-grid">
+              <button class="theme-card active" id="themeOptDark" data-theme="dark" onclick="selectTheme('dark')">
+                <div class="theme-card__preview theme-card__preview--dark">
+                  <span class="tp-nav"></span><span class="tp-title"></span><span class="tp-btn"></span>
+                  <span class="tp-row"><i></i><i></i><i></i></span>
+                </div>
+                <div class="theme-card__info">
+                  <i data-icon="moon-01"></i>
+                  <div>
+                    <div class="theme-card__name" data-i18n="settings.darkTheme">Dark</div>
+                    <div class="theme-card__desc" data-i18n="settings.darkDesc">Deep slate surfaces, easy on the eyes</div>
+                  </div>
+                </div>
+              </button>
+              <button class="theme-card" id="themeOptLight" data-theme="light" onclick="selectTheme('light')">
+                <div class="theme-card__preview theme-card__preview--light">
+                  <span class="tp-nav"></span><span class="tp-title"></span><span class="tp-btn"></span>
+                  <span class="tp-row"><i></i><i></i><i></i></span>
+                </div>
+                <div class="theme-card__info">
+                  <i data-icon="sun"></i>
+                  <div>
+                    <div class="theme-card__name" data-i18n="settings.lightTheme">Light</div>
+                    <div class="theme-card__desc" data-i18n="settings.lightDesc">Crisp, high-contrast light mode</div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Preferences -->
+          <div class="settings-panel" data-panel="preferences">
+            <div class="setting-card">
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.language">Language / Dil</div>
+                  <div class="setting-row__desc" data-i18n="settings.languageDesc">Select your preferred display language</div>
+                </div>
+                <select class="input input--w180" id="settingLanguage">
+                  <option value="en">English</option>
+                  <option value="tr">T&#252;rk&#231;e</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.welcome">Play welcome animation</div>
+                  <div class="setting-row__desc" data-i18n="settings.welcomeDesc">Short intro after the loading screen</div>
+                </div>
+                <input type="checkbox" class="switch" id="settingShowWelcome" checked />
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.snapshots">Show snapshots in version list</div>
+                  <div class="setting-row__desc" data-i18n="settings.snapshotsDesc">Include experimental snapshots and pre-releases</div>
+                </div>
+                <input type="checkbox" class="switch" id="settingShowSnapshots" />
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.joinedNotif">Show "Joined on WIPE" notification</div>
+                  <div class="setting-row__desc" data-i18n="settings.joinedNotifDesc">Display a status card when Minecraft starts</div>
+                </div>
+                <input type="checkbox" class="switch" id="settingShowJoinedNotification" checked />
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.closeLauncher">Close launcher on game start</div>
+                  <div class="setting-row__desc" data-i18n="settings.closeLauncherDesc">Frees memory while Minecraft is active</div>
+                </div>
+                <input type="checkbox" class="switch" id="settingCloseOnLaunch" />
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.autoUpdate">Check for updates automatically</div>
+                  <div class="setting-row__desc" data-i18n="settings.autoUpdateDesc">Notify when a newer WIPE release is published on GitHub</div>
+                </div>
+                <input type="checkbox" class="switch" id="settingAutoUpdate" checked />
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.updateRowLabel">Launcher updates</div>
+                  <div class="setting-row__desc" id="settingUpdateVersionDesc" data-i18n="settings.updateRowDesc">Current build: WIPE V11.1 (v11.1.0)</div>
+                </div>
+                <button type="button" class="btn btn-secondary" id="btnCheckUpdates">
+                  <i data-icon="refresh-cw-01"></i><span id="btnCheckUpdatesLabel" data-i18n="settings.checkUpdates">Check for Updates</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Java & Memory -->
+          <div class="settings-panel" data-panel="java">
+            <div class="setting-card">
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.maxRam">Max RAM allocation (-Xmx)</div>
+                  <div class="setting-row__desc" data-i18n="settings.maxRamDesc">Memory dedicated to Minecraft</div>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" class="range" min="1024" max="16384" step="512" value="4096" id="settingRamSlider" />
+                  <span class="range-value" id="settingRamValue">4096 MB</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.javaPath">Java executable path</div>
+                  <div class="setting-row__desc" data-i18n="settings.javaPathDesc">Leave empty to auto-detect and auto-download Java</div>
+                </div>
+                <div class="inline-field">
+                  <input type="text" class="input input--w260 input--mono" id="settingJavaPath" data-i18n-ph="settings.javaPh" placeholder="Auto-managed" />
+                  <button class="btn btn-secondary" id="btnBrowseJava">
+                    <i data-icon="folder"></i><span data-i18n="settings.browse">Browse</span>
+                  </button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.jvmFlags">Custom JVM flags</div>
+                  <div class="setting-row__desc" data-i18n="settings.jvmFlagsDesc">Additional parameters passed to Java</div>
+                </div>
+                <input type="text" class="input input--w340 input--mono" id="settingJvmFlags" value="-XX:+UseG1GC -XX:+ParallelRefProcEnabled" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Display -->
+          <div class="settings-panel" data-panel="display">
+            <div class="setting-card">
+              <div class="setting-row">
+                <div class="setting-row__text">
+                  <div class="setting-row__label" data-i18n="settings.res">Resolution</div>
+                  <div class="setting-row__desc" data-i18n="settings.resDesc">Minecraft window width and height</div>
+                </div>
+                <div class="inline-field">
+                  <input type="number" class="input input--w96 input--mono" id="settingGameWidth" value="1920" />
+                  <span class="times"><i data-icon="x"></i></span>
+                  <input type="number" class="input input--w96 input--mono" id="settingGameHeight" value="1080" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accounts -->
+          <div class="settings-panel" data-panel="accounts">
+            <div class="add-row">
+              <div class="input-icon">
+                <i data-icon="user-01"></i>
+                <input type="text" class="input" id="quickAddUsernameInput" data-i18n-ph="accounts.quickAddPh" placeholder="Offline player username" maxlength="16" />
+              </div>
+              <button class="btn btn-primary" id="btnQuickAddPlayer">
+                <i data-icon="user-plus-01"></i><span data-i18n="accounts.addAndSelect">Add &amp; Select</span>
+              </button>
+              <button class="btn btn-ely" id="btnQuickAddEly">
+                <img src="assets/logo-ely.png" alt="" class="ely-btn-icon" /><span>Authorize Ely.by</span>
+              </button>
+            </div>
+            <div class="account-list" id="accountsListContainer"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Account switcher popover -->
+  <div class="popover" id="accountMenu" role="menu">
+    <div class="popover__current" id="accountMenuCurrent"></div>
+    <div class="popover__list" id="accountMenuList"></div>
+    <div class="popover__sep"></div>
+    <button class="popover__item" onclick="openAddAccountModal()">
+      <i data-icon="user-plus-01"></i><span data-i18n="accounts.addPlayer">Add Player</span>
+    </button>
+    <button class="popover__item" onclick="switchTab('skins')">
+      <i data-icon="brush-01"></i><span data-i18n="skins.title">Skin Manager</span>
+    </button>
+    <button class="popover__item" onclick="switchTab('accounts')">
+      <i data-icon="users-01"></i><span data-i18n="accounts.manage">Manage accounts</span>
+    </button>
+  </div>
+
+  <!-- ============ MODALS ============ -->
+
+  <!-- Mod details -->
+  <div class="modal" id="modalModDetails">
+    <div class="modal__panel modal__panel--wide">
+      <div class="modal__head">
+        <div class="mod-head">
+          <div class="mod-icon mod-icon--lg" id="modDetailAvatarBox">
+            <img src="" id="modDetailIcon" alt="" />
+          </div>
+          <div class="mod-head__text">
+            <h3 class="modal__title" id="modDetailTitle">Mod</h3>
+            <div class="mod-head__by" id="modDetailAuthor"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="btnCloseModDetails"><i data-icon="x-close"></i></button>
+      </div>
+
+      <p class="mod-desc" id="modDetailDesc"></p>
+
+      <div class="modal-toolbar">
+        <div class="input-icon">
+          <i data-icon="search-md"></i>
+          <input type="text" class="input" id="inputFilterModalVersions" data-i18n-ph="mods.filterPh" placeholder="Filter versions" />
+        </div>
+        <select class="input input--w150" id="selectFilterModalLoader">
+          <option value="" data-i18n="mods.allLoaders">All loaders</option>
+          <option value="fabric">Fabric</option>
+          <option value="forge">Forge</option>
+          <option value="neoforge">NeoForge</option>
+          <option value="quilt">Quilt</option>
+        </select>
+      </div>
+
+      <div class="versions-head">
+        <span class="eyebrow" id="modDetailVersionsCount">Available versions</span>
+        <span class="versions-head__target" id="modDetailActiveInstanceBadge"></span>
+      </div>
+      <div class="version-list" id="modDetailVersionsList"></div>
+    </div>
+  </div>
+
+  <!-- Add player / account modal -->
+  <div class="modal" id="modalAddAccount">
+    <div class="modal__panel">
+      <div class="modal__head">
+        <h3 class="modal__title" id="modalAccountTitle" data-i18n="modal.addAccount">Add Account</h3>
+        <button class="btn btn-ghost btn-icon" id="btnCloseAddAccount"><i data-icon="x-close"></i></button>
+      </div>
+
+      <div class="segmented" id="accountTypeSegmented" style="margin-bottom: 16px;">
+        <button class="segmented__opt active" data-acc-type="offline">Offline / Free</button>
+        <button class="segmented__opt" data-acc-type="ely">Ely.by Account</button>
+      </div>
+
+      <!-- Offline Section -->
+      <div id="sectionAccountOffline">
+        <div class="field">
+          <label class="field__label" for="inputCrackUsername" data-i18n="modal.playerUsername">Player username</label>
+          <input type="text" class="input" id="inputCrackUsername" data-i18n-ph="modal.usernamePh" placeholder="e.g. WipePlayer" maxlength="16" />
+          <div class="field__hint" data-i18n="modal.usernameHint">3-16 characters (letters, numbers, underscore).</div>
+        </div>
+      </div>
+
+      <!-- Ely.by Section -->
+      <div id="sectionAccountEly" style="display: none;">
+        <div class="ely-intro-card">
+          <div class="ely-intro-badge">
+            <img src="assets/logo-ely.png" alt="Ely.by" class="ely-badge-img" />
+            <div>
+              <div class="ely-intro-title">Skin &amp; Cloak Service (Ely.by)</div>
+              <div class="ely-intro-subtitle">Free skin system integration</div>
+            </div>
+          </div>
+          <p class="ely-intro-text">
+            Ely.by is our integrated skin and cloak manager for Minecraft. By authorizing your account with one click, your custom HD skins, animations, and capes will appear automatically in-game for you and other players — without needing a paid Mojang account.
+          </p>
+          <div class="ely-oauth-action">
+            <button class="btn btn-ely btn-lg" id="btnAuthorizeEly">
+              <img src="assets/logo-ely.png" alt="" class="ely-btn-icon" />
+              <span>Authorize Ely.by</span>
+            </button>
+            <div class="ely-oauth-waiting" id="elyOAuthWaiting" style="display: none;">
+              <span class="btn-spin-icon"><i data-icon="loading-02"></i></span>
+              <span>Waiting for Ely.by authorization in browser...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal__foot">
+        <button class="btn btn-ghost" id="btnCancelAddAccount" data-i18n="modal.cancel">Cancel</button>
+        <button class="btn btn-primary" id="btnSubmitAddAccount" data-i18n="accounts.addAndSelect">Add &amp; Select</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create instance -->
+  <div class="modal" id="modalCreateInstance">
+    <div class="modal__panel">
+      <div class="modal__head">
+        <h3 class="modal__title" data-i18n="modal.createInstance">New version</h3>
+        <button class="btn btn-ghost btn-icon" id="btnCloseCreateInstance"><i data-icon="x-close"></i></button>
+      </div>
+      <div class="field">
+        <label class="field__label" for="inputInstanceName" data-i18n="modal.instanceName">Name</label>
+        <input type="text" class="input" id="inputInstanceName" value="New Profile" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="selectMcVersion" data-i18n="modal.mcVersion">Minecraft version</label>
+        <select class="input" id="selectMcVersion"></select>
+      </div>
+      <div class="field">
+        <span class="field__label" data-i18n="modal.modLoader">Mod loader</span>
+        <input type="hidden" id="selectLoader" value="fabric" />
+        <div class="segmented" id="loaderSegmented">
+          <button class="segmented__opt active" data-value="fabric">Fabric</button>
+          <button class="segmented__opt" data-value="forge">Forge</button>
+          <button class="segmented__opt" data-value="neoforge">NeoForge</button>
+          <button class="segmented__opt" data-value="quilt">Quilt</button>
+          <button class="segmented__opt" data-value="vanilla">Vanilla</button>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn-ghost" id="btnCancelCreateInstance" data-i18n="modal.cancel">Cancel</button>
+        <button class="btn btn-primary" id="btnSubmitCreateInstance" data-i18n="modal.create">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto Updater ("UPDATE BULUNDU" / "UPDATE AVAILABLE") -->
+  <div class="modal" id="modalUpdater">
+    <div class="modal__panel modal__panel--updater">
+      <div class="updater-head">
+        <div>
+          <div class="updater-badge">
+            <span class="updater-badge__dot" aria-hidden="true"></span>
+            <span data-i18n="updater.eyebrow">UPDATE AVAILABLE</span>
+          </div>
+          <h3 class="updater-title" id="updaterReleaseTitle">WIPE V12</h3>
+          <p class="updater-sub" id="updaterSubtitle" data-i18n="updater.subtitle">A newer build of WIPE Launcher is ready to download and install.</p>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="btnCloseUpdater"><i data-icon="x-close"></i></button>
+      </div>
+
+      <div class="updater-ver-card">
+        <div class="updater-ver-pair">
+          <div class="updater-ver-col">
+            <span class="eyebrow" data-i18n="updater.current">Current</span>
+            <span class="updater-ver-num updater-ver-num--dim" id="updaterCurrentVer">v11.1.0</span>
+          </div>
+          <span class="updater-ver-arrow"><i data-icon="arrow-right"></i></span>
+          <div class="updater-ver-col">
+            <span class="eyebrow" data-i18n="updater.latest">New Release</span>
+            <span class="updater-ver-num updater-ver-num--new" id="updaterLatestVer">v12.0.0</span>
+          </div>
+        </div>
+        <div class="updater-target-meta">
+          <span class="chip chip--brand" id="updaterTargetChip">NSIS Installer</span>
+          <span class="updater-size" id="updaterAssetSize"></span>
+        </div>
+      </div>
+
+      <div class="updater-notes">
+        <div class="updater-notes__head">
+          <span class="eyebrow" data-i18n="updater.changelog">What changed</span>
+          <span class="updater-date" id="updaterPublishedDate"></span>
+        </div>
+        <div class="updater-notes__body" id="updaterNotesBody"></div>
+      </div>
+
+      <div class="updater-progress" id="updaterProgressWrap" hidden>
+        <div class="updater-progress__meta">
+          <span id="updaterProgressStatus" data-i18n="updater.downloading">Downloading update...</span>
+          <span class="updater-progress__stats" id="updaterProgressStats">0%</span>
+        </div>
+        <div class="updater-bar">
+          <div class="updater-bar__fill" id="updaterProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="modal__foot updater-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnUpdaterGithub">
+          <i data-icon="link-external-01"></i><span data-i18n="updater.viewGithub">Release Page</span>
+        </button>
+        <div class="updater-foot__right">
+          <button type="button" class="btn btn-ghost" id="btnUpdaterLater" data-i18n="updater.later">Later</button>
+          <button type="button" class="btn btn-primary" id="btnUpdaterConfirm">
+            <i data-icon="download-01"></i><span id="btnUpdaterConfirmLabel" data-i18n="updater.downloadInstall">Update Now</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- "Joined on WIPE" card -->
+  <div class="joined" id="wipeJoinedNotification">
+    <img src="assets/steve_face.png" alt="" class="joined__avatar" id="joinedToastAvatar" />
+    <div class="joined__text">
+      <div class="joined__title" data-i18n="joined.title">Joined on WIPE</div>
+      <div class="joined__sub" id="joinedToastSubtitle">Playing</div>
+    </div>
+    <span class="chip chip--success" data-i18n="joined.badge">Online</span>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toastNotification">
+    <span class="toast__icon"><i data-icon="check"></i></span>
+    <span id="toastText">Action completed</span>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="i18n.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

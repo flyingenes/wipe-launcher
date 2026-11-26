@@ -1,0 +1,103 @@
+{
+  "name": "wipe-launcher",
+  "productName": "WIPE Launcher",
+  "version": "11.1.0",
+  "description": "WIPE Minecraft Launcher - High Performance Modern Client",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:portable": "electron-builder --win portable",
+    "dist:installer": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.wipe.launcher",
+    "productName": "WIPE Launcher",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/adm-zip/**/*"
+    ],
+    "compression": "maximum",
+    "directories": {
+      "output": "dist",
+      "buildResources": "."
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "wipe.ico",
+      "package.json",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
+      "!**/node_modules/.bin",
+      "!**/*.{iml,o,hprof,orig,pyc,pyo,rbc,swp,csproj,sln,xproj}",
+      "!**/{.DS_Store,.git,.hg,.svn,CVS,RCS,SCCS,.gitignore,.gitattributes}",
+      "!**/{__pycache__,thumbs.db,.flowconfig,.idea,.vs,.nyc_output}",
+      "!**/{appveyor.yml,.travis.yml,circle.yml}",
+      "!**/{npm-debug.log,yarn.lock,.yarn-integrity,.yarn-metadata.json}"
+    ],
+    "extraResources": [
+      {
+        "from": "wipe.ico",
+        "to": "wipe.ico"
+      },
+      {
+        "from": "electron/resources/authlib-injector.jar",
+        "to": "authlib-injector.jar"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "wipe.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "installerIcon": "wipe.ico",
+      "uninstallerIcon": "wipe.ico",
+      "installerHeaderIcon": "wipe.ico",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "WIPE Launcher",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "WIPE V11.1 Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "WIPE V11.1.${ext}"
+    }
+  },
+  "keywords": [
+    "minecraft",
+    "launcher",
+    "wipe",
+    "polyfrost",
+    "cracked",
+    "offline"
+  ],
+  "author": "WIPE",
+  "license": "GPL-3.0",
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "discord-rpc": "^4.0.1"
+  },
+  "devDependencies": {
+    "electron": "^34.2.0",
+    "electron-builder": "^26.15.3"
+  }
+}
