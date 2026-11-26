@@ -30,5 +30,17 @@ Launcher'da yeni özellik/sürüm çıktığında aynı iş içinde `wipesite` d
 4. İndirme linkleri yeni Release asset'lerine işaret etmeli.
 5. Sırayla: build → `gh release create` → `wipesite` commit/push → Pages linkini doğrula.
 
-## 5. Sürüm Akışı (Özet)
-`package.json` version + `artifactName` + `APP_VERSION` (`src/renderer.js`) + splash/i18n metinleri → `npm.cmd run build` → commit/push → `gh release create vX.Y.Z "dist/WIPE VX.Y Setup.exe" "dist/WIPE VX.Y.exe"` → website eşitle.
+## 5. Sürüm Akışı — TEK KOMUT
+Her değişiklik (en küçük fix dahil) şu komutla yayınlanır:
+
+```
+node scripts/release.js --notes "Ne düzeltildi / eklendi"     # patch +1: 11.1.2 -> 11.1.3
+node scripts/release.js --notes-file notes.md                  # uzun notlar için
+node scripts/release.js --notes "..." --no-bump                # aynı sürümü yeniden derle
+```
+
+Script sırasıyla: sürümü artırır → src/*, README ve wipesite içindeki sürüm yazılarını/linklerini eşitler → 
+pm.cmd run build (prebuild build damgasını electron/build-info.json içine yazar) → gh release create vX.Y.Z (Setup + Portable .exe, notların sonuna <!-- wipe-build: ISO --> damgası eklenir) → launcher ve wipesite commit/push.
+
+**Updater her değişikliği yakalar:** sürüm numarası büyükse VEYA aynı sürümde Release'teki build damgası kurulu build'inkinden yeniden ise güncelleme önerilir. Bu yüzden Release'i her zaman bu script ile yayınla; elle yüklenen, damgasız Release'ler sadece sürüm numarasıyla karşılaştırılır.
+Not: Hero başlığı (WIPE 11.1) ve What's New kartları manuel güncellenir; yeni özellik varsa ayrıca ekran görüntülerini yenile (Bölüm 4).

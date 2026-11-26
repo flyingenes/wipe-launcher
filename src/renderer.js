@@ -89,9 +89,9 @@ const api = window.wipeAPI || window.rogueAPI || {
   onGameExit: () => {},
   checkForUpdates: async () => ({
     hasUpdate: false,
-    currentVersion: '11.1.1',
-    latestVersion: '11.1.1',
-    tagName: 'v11.1.1',
+    currentVersion: '11.1.2',
+    latestVersion: '11.1.2',
+    tagName: 'v11.1.2',
     releaseName: 'WIPE V11.1',
     releaseNotes: '',
     releaseUrl: 'https://github.com/flyingenes/wipe-launcher/releases',
@@ -762,6 +762,12 @@ async function loadInitialData() {
       setTimeout(() => {
         runAutoUpdateCheck({ silentIfCurrent: true });
       }, 2400);
+      // Keep checking while the launcher stays open, so new fixes show up without a restart.
+      setInterval(() => {
+        if (appState.config?.autoUpdate !== false && !pendingUpdateInfo && !isDownloadingUpdate) {
+          runAutoUpdateCheck({ silentIfCurrent: true });
+        }
+      }, 15 * 60 * 1000);
     }
   } catch (err) {
     console.error('Error loading initial data:', err);
@@ -2495,7 +2501,7 @@ function renderReleaseNotesHtml(rawBody) {
 function refreshUpdaterSettingsRow() {
   const desc = $('settingUpdateVersionDesc');
   if (!desc) return;
-  const ver = appState.systemInfo?.appVersion || '11.1.1';
+  const ver = appState.systemInfo?.appVersion || '11.1.2';
   const mode = appState.systemInfo?.isPortable ? t('updater.targetPortable') : t('updater.targetSetup');
   desc.textContent = `${APP_VERSION} (v${ver}) · ${mode}`;
 }
@@ -2529,7 +2535,10 @@ function populateAndOpenUpdaterModal(info) {
 
   if ($('updaterReleaseTitle')) $('updaterReleaseTitle').textContent = info.releaseName || `WIPE v${info.latestVersion}`;
   if ($('updaterCurrentVer')) $('updaterCurrentVer').textContent = `v${info.currentVersion}`;
-  if ($('updaterLatestVer')) $('updaterLatestVer').textContent = `v${info.latestVersion}`;
+  if ($('updaterLatestVer')) {
+    $('updaterLatestVer').textContent =
+      info.updateReason === 'build' ? `v${info.latestVersion} · rev` : `v${info.latestVersion}`;
+  }
   if ($('updaterTargetChip')) {
     $('updaterTargetChip').textContent = info.isPortable
       ? t('updater.targetPortable')
@@ -2591,7 +2600,7 @@ async function runAutoUpdateCheck({ silentIfCurrent = true } = {}) {
         populateAndOpenUpdaterModal(info);
       }
     } else if (!silentIfCurrent) {
-      const ver = info?.currentVersion || appState.systemInfo?.appVersion || '11.1.1';
+      const ver = info?.currentVersion || appState.systemInfo?.appVersion || '11.1.2';
       showToast(t('updater.upToDate').replace('{ver}', ver), 'check-circle');
     }
   } catch (err) {

@@ -110,7 +110,7 @@ const TRANSLATIONS = {
     'settings.autoUpdate': 'Check for updates automatically',
     'settings.autoUpdateDesc': 'Notify when a newer WIPE release is published on GitHub',
     'settings.updateRowLabel': 'Launcher updates',
-    'settings.updateRowDesc': 'Current build: WIPE V11.1 (v11.1.1)',
+    'settings.updateRowDesc': 'Current build: WIPE V11.1 (v11.1.2)',
     'settings.checkUpdates': 'Check for Updates',
     'settings.checkingUpdates': 'Checking...',
 
@@ -238,7 +238,7 @@ const TRANSLATIONS = {
     'settings.autoUpdate': 'Güncellemeleri otomatik denetle',
     'settings.autoUpdateDesc': 'GitHub üzerinde yeni WIPE sürümü yayınlandığında bildir',
     'settings.updateRowLabel': 'Başlatıcı güncellemeleri',
-    'settings.updateRowDesc': 'Mevcut yapı: WIPE V11.1 (v11.1.1)',
+    'settings.updateRowDesc': 'Mevcut yapı: WIPE V11.1 (v11.1.2)',
     'settings.checkUpdates': 'Güncellemeleri Denetle',
     'settings.checkingUpdates': 'Denetleniyor...',
 

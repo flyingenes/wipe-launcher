@@ -50,6 +50,44 @@ function isPortableRuntime() {
   return Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
 }
 
+// ---------------------------------------------------------------------------
+// Build identity: every build is stamped (scripts/stamp-build.js) with a
+// timestamp and every release publishes the same stamp in its notes as
+// `<!-- wipe-build: ISO -->`. A newer stamp means a newer build, even when the
+// version number is identical, so even the smallest code change is detected.
+// ---------------------------------------------------------------------------
+function readLocalBuildTime() {
+  try {
+    const raw = fs.readFileSync(path.join(__dirname, '..', 'build-info.json'), 'utf8');
+    const t = Date.parse(JSON.parse(raw).builtAt);
+    return Number.isNaN(t) ? 0 : t;
+  } catch (_) {
+    return 0; // dev run / unstamped build
+  }
+}
+
+function parseBuildMarker(body) {
+  const m = /<!--\s*wipe-build:\s*([0-9T:.\-+Z]+)\s*-->/i.exec(body || '');
+  if (!m) return 0;
+  const t = Date.parse(m[1]);
+  return Number.isNaN(t) ? 0 : t;
+}
+
+function stripBuildMarker(body) {
+  return String(body || '').replace(/<!--\s*wipe-build:[^>]*-->/gi, '');
+}
+
+function evaluateUpdate({ currentVersion, localBuildTime, remoteTag, remoteBody }) {
+  const latestVersion = formatVersionLabel(remoteTag);
+  const cmp = compareVersions(latestVersion, currentVersion);
+  const remoteBuildTime = parseBuildMarker(remoteBody);
+  if (cmp > 0) return { hasUpdate: true, reason: 'version', latestVersion, remoteBuildTime };
+  if (cmp === 0 && localBuildTime && remoteBuildTime && remoteBuildTime - localBuildTime > 1000) {
+    return { hasUpdate: true, reason: 'build', latestVersion, remoteBuildTime };
+  }
+  return { hasUpdate: false, reason: '', latestVersion, remoteBuildTime };
+}
+
 function fetchJson(url, redirects = 0, family = 4) {
   return new Promise((resolve, reject) => {
     if (redirects > 6) {
@@ -147,17 +185,24 @@ async function checkForUpdates() {
   }
 
   const remoteTag = release.tag_name;
-  const latestVersion = formatVersionLabel(remoteTag || release.name);
-  const hasUpdate = compareVersions(latestVersion, currentVersion) > 0;
+  const rawBody = release.body || '';
+  const verdict = evaluateUpdate({
+    currentVersion,
+    localBuildTime: readLocalBuildTime(),
+    remoteTag: remoteTag || release.name,
+    remoteBody: rawBody,
+  });
+  const { hasUpdate, latestVersion } = verdict;
   const asset = pickReleaseAsset(release.assets, portable);
 
   const info = {
     hasUpdate,
+    updateReason: verdict.reason, // 'version' | 'build' | ''
     currentVersion,
     latestVersion,
     tagName: remoteTag,
     releaseName: release.name || `WIPE ${remoteTag.toUpperCase()}`,
-    releaseNotes: (release.body || '').trim(),
+    releaseNotes: stripBuildMarker(rawBody).trim(),
     releaseUrl: release.html_url || RELEASES_PAGE_URL,
     publishedAt: release.published_at || null,
     isPortable: portable,
@@ -357,6 +402,8 @@ function applyDownloadedUpdate(targetPath) {
 }
 
 module.exports = {
+  evaluateUpdate,
+  parseBuildMarker,
   RELEASES_PAGE_URL,
   checkForUpdates,
   downloadUpdateAsset,

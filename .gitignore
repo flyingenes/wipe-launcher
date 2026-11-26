@@ -54,3 +54,6 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Generated per build
+electron/build-info.json
