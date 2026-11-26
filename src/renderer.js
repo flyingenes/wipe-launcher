@@ -89,9 +89,9 @@ const api = window.wipeAPI || window.rogueAPI || {
   onGameExit: () => {},
   checkForUpdates: async () => ({
     hasUpdate: false,
-    currentVersion: '11.1.0',
-    latestVersion: '11.1.0',
-    tagName: 'v11.1.0',
+    currentVersion: '11.1.1',
+    latestVersion: '11.1.1',
+    tagName: 'v11.1.1',
     releaseName: 'WIPE V11.1',
     releaseNotes: '',
     releaseUrl: 'https://github.com/flyingenes/wipe-launcher/releases',
@@ -2495,7 +2495,7 @@ function renderReleaseNotesHtml(rawBody) {
 function refreshUpdaterSettingsRow() {
   const desc = $('settingUpdateVersionDesc');
   if (!desc) return;
-  const ver = appState.systemInfo?.appVersion || '11.1.0';
+  const ver = appState.systemInfo?.appVersion || '11.1.1';
   const mode = appState.systemInfo?.isPortable ? t('updater.targetPortable') : t('updater.targetSetup');
   desc.textContent = `${APP_VERSION} (v${ver}) · ${mode}`;
 }
@@ -2591,7 +2591,7 @@ async function runAutoUpdateCheck({ silentIfCurrent = true } = {}) {
         populateAndOpenUpdaterModal(info);
       }
     } else if (!silentIfCurrent) {
-      const ver = info?.currentVersion || appState.systemInfo?.appVersion || '11.1.0';
+      const ver = info?.currentVersion || appState.systemInfo?.appVersion || '11.1.1';
       showToast(t('updater.upToDate').replace('{ver}', ver), 'check-circle');
     }
   } catch (err) {

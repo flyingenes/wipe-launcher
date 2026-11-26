@@ -1,7 +1,7 @@
 {
   "name": "wipe-launcher",
   "productName": "WIPE Launcher",
-  "version": "11.1.0",
+  "version": "11.1.1",
   "description": "WIPE Minecraft Launcher - High Performance Modern Client",
   "main": "electron/main.js",
   "scripts": {
@@ -76,10 +76,10 @@
       "shortcutName": "WIPE Launcher",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "WIPE V11.1 Setup.${ext}"
+      "artifactName": "WIPE V${version} Setup.${ext}"
     },
     "portable": {
-      "artifactName": "WIPE V11.1.${ext}"
+      "artifactName": "WIPE V${version}.${ext}"
     }
   },
   "keywords": [

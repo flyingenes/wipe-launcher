@@ -1,4 +1,36 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
+
+// ---------------------------------------------------------------------------
+// Adaptive UI scale: the layout is designed for ~1200x780. On maximized /
+// fullscreen windows we scale the whole page proportionally so images, buttons
+// and text keep their intended proportions instead of stretching.
+// ---------------------------------------------------------------------------
+const BASE_W = 1200;
+const BASE_H = 780;
+const MIN_SCALE = 1;
+const MAX_SCALE = 1.9;
+let appliedScale = 0;
+
+function applyAdaptiveScale() {
+  try {
+    const current = webFrame.getZoomFactor() || 1;
+    const physicalW = window.innerWidth * current;
+    const physicalH = window.innerHeight * current;
+    const raw = Math.min(physicalW / BASE_W, physicalH / BASE_H);
+    const next = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, raw)) * 20) / 20;
+    if (next !== appliedScale) {
+      appliedScale = next;
+      webFrame.setZoomFactor(next);
+    }
+  } catch (_) { /* never break the launcher over scaling */ }
+}
+
+let scaleRaf = null;
+window.addEventListener('resize', () => {
+  if (scaleRaf) cancelAnimationFrame(scaleRaf);
+  scaleRaf = requestAnimationFrame(applyAdaptiveScale);
+});
+window.addEventListener('DOMContentLoaded', applyAdaptiveScale);
 
 const api = {
   // Window controls

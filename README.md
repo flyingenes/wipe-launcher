@@ -4,7 +4,7 @@
 
 **Modern, High-Performance Open Source Minecraft Launcher for Windows x64**
 
-[![Version](https://img.shields.io/badge/version-11.1.0-2f62ff.svg?style=flat-square)](https://github.com/flyingenes/wipe-launcher/releases)
+[![Version](https://img.shields.io/badge/version-11.1.1-2f62ff.svg?style=flat-square)](https://github.com/flyingenes/wipe-launcher/releases)
 [![Electron](https://img.shields.io/badge/Electron-34.5.8-1f1f24.svg?style=flat-square&logo=electron)](https://www.electronjs.org/)
 [![License](https://img.shields.io/badge/license-GPL--3.0-22a05b.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0a0a0a.svg?style=flat-square&logo=windows)](https://github.com/flyingenes/wipe-launcher/releases)

@@ -50,7 +50,7 @@ function isPortableRuntime() {
   return Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
 }
 
-function fetchJson(url, redirects = 0) {
+function fetchJson(url, redirects = 0, family = 4) {
   return new Promise((resolve, reject) => {
     if (redirects > 6) {
       return reject(new Error('Too many redirects while checking updates.'));
@@ -60,6 +60,7 @@ function fetchJson(url, redirects = 0) {
     const req = client.get(
       url,
       {
+        family: family || undefined,
         headers: {
           'User-Agent': `WIPE-Launcher/${app.getVersion()} (Windows-x64)`,
           Accept: 'application/vnd.github+json',
@@ -69,7 +70,7 @@ function fetchJson(url, redirects = 0) {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume();
           const nextUrl = new URL(res.headers.location, url).toString();
-          return fetchJson(nextUrl, redirects + 1).then(resolve, reject);
+          return fetchJson(nextUrl, redirects + 1, family).then(resolve, reject);
         }
 
         let raw = '';
@@ -93,8 +94,14 @@ function fetchJson(url, redirects = 0) {
       }
     );
 
-    req.on('error', reject);
-    req.setTimeout(12000, () => {
+    // Some networks hang on IPv6-first resolution (GitHub then never answers).
+    // Force IPv4 first; if that fails, retry once with the system default.
+    const fail = (err) => {
+      if (family === 4) return fetchJson(url, redirects, 0).then(resolve, reject);
+      reject(err);
+    };
+    req.on('error', fail);
+    req.setTimeout(8000, () => {
       req.destroy(new Error('Update check timed out.'));
     });
   });
@@ -194,7 +201,7 @@ function resolveDownloadDestination(assetName) {
   return path.join(tempUpdateDir, safeName);
 }
 
-function downloadUpdateAsset(downloadUrl, assetName, onProgress, redirects = 0) {
+function downloadAssetInternal(downloadUrl, assetName, onProgress, redirects = 0, family = 4) {
   return new Promise((resolve, reject) => {
     if (!downloadUrl) return reject(new Error('No update asset URL available.'));
     if (redirects > 8) return reject(new Error('Too many redirects while downloading update.'));
@@ -226,6 +233,7 @@ function downloadUpdateAsset(downloadUrl, assetName, onProgress, redirects = 0) 
     const req = client.get(
       downloadUrl,
       {
+        family: family || undefined,
         headers: {
           'User-Agent': `WIPE-Launcher/${app.getVersion()} (Windows-x64)`,
         },
@@ -235,7 +243,7 @@ function downloadUpdateAsset(downloadUrl, assetName, onProgress, redirects = 0) 
           res.resume();
           settled = true;
           const nextUrl = new URL(res.headers.location, downloadUrl).toString();
-          return downloadUpdateAsset(nextUrl, assetName, onProgress, redirects + 1).then(resolve, reject);
+          return downloadAssetInternal(nextUrl, assetName, onProgress, redirects + 1, family).then(resolve, reject);
         }
 
         if (res.statusCode !== 200) {
@@ -306,6 +314,15 @@ function downloadUpdateAsset(downloadUrl, assetName, onProgress, redirects = 0) 
       req.destroy(new Error('Update download timed out.'));
     });
   });
+}
+
+async function downloadUpdateAsset(downloadUrl, assetName, onProgress) {
+  try {
+    return await downloadAssetInternal(downloadUrl, assetName, onProgress, 0, 4);
+  } catch (err) {
+    if (/cancelled/i.test(err.message || '')) throw err;
+    return downloadAssetInternal(downloadUrl, assetName, onProgress, 0, 0);
+  }
 }
 
 function cancelUpdateDownload() {
