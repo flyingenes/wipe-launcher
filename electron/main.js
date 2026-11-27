@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, screen } = require('electron');
 const path = require('path');
 const { loadConfig, saveConfig, getDataDir } = require('./services/config');
 const { loadAccounts, addOfflineAccount, removeAccount, loginElyAccount, startElyOAuth, cancelElyOAuth } = require('./services/auth');
@@ -75,17 +75,35 @@ function createSplashWindow() {
   });
 }
 
+let activeResizeTimer = null;
+
+function stopWindowResizeLoop() {
+  if (activeResizeTimer) {
+    clearInterval(activeResizeTimer);
+    activeResizeTimer = null;
+  }
+}
+
+function sendWindowState() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const maximized = mainWindow.isMaximized() || mainWindow.isFullScreen();
+    mainWindow.webContents.send('window:state', { maximized });
+  }
+}
+
 function createWindow() {
   console.log('[WIPE] Creating main window...');
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 780,
-    minWidth: 1000,
-    minHeight: 650,
+    width: 1220,
+    height: 800,
+    minWidth: 1020,
+    minHeight: 670,
     frame: false,
-    roundedCorners: true,
+    transparent: true,
+    hasShadow: false,
+    roundedCorners: false,
     show: false,
-    backgroundColor: '#070708',
+    backgroundColor: '#00000000',
     title: 'WIPE Launcher',
     icon: path.join(__dirname, '..', 'wipe.ico'),
     webPreferences: {
@@ -94,6 +112,18 @@ function createWindow() {
       contextIsolation: true,
     },
   });
+
+  mainWindow.on('maximize', () => {
+    stopWindowResizeLoop();
+    sendWindowState();
+  });
+  mainWindow.on('unmaximize', sendWindowState);
+  mainWindow.on('enter-full-screen', () => {
+    stopWindowResizeLoop();
+    sendWindowState();
+  });
+  mainWindow.on('leave-full-screen', sendWindowState);
+  mainWindow.on('blur', stopWindowResizeLoop);
 
   const htmlPath = path.join(__dirname, '..', 'src', 'index.html');
   console.log('[WIPE] Loading file:', htmlPath);
@@ -107,11 +137,13 @@ function createWindow() {
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (!mainWindow.isVisible()) mainWindow.show();
       mainWindow.focus();
+      sendWindowState();
     }
   }, 8000);
 
   mainWindow.webContents.on('did-finish-load', () => {
     console.log('[WIPE] UI Loaded successfully.');
+    sendWindowState();
     const elapsed = Date.now() - splashStartTime;
     const remainingTime = Math.max(0, 2900 - elapsed);
 
@@ -123,11 +155,13 @@ function createWindow() {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.show();
         mainWindow.focus();
+        sendWindowState();
       }
     }, remainingTime);
   });
 
   mainWindow.on('closed', () => {
+    stopWindowResizeLoop();
     mainWindow = null;
   });
 }
@@ -167,6 +201,54 @@ ipcMain.on('window:close', () => {
   if (mainWindow) mainWindow.close();
 });
 
+ipcMain.handle('window:getState', () => ({
+  maximized: Boolean(mainWindow && !mainWindow.isDestroyed() && (mainWindow.isMaximized() || mainWindow.isFullScreen())),
+}));
+
+ipcMain.on('window:startResize', (_e, edge) => {
+  stopWindowResizeLoop();
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
+  const validEdges = new Set(['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']);
+  if (!validEdges.has(edge)) return;
+
+  const startCursor = screen.getCursorScreenPoint();
+  const startBounds = mainWindow.getBounds();
+  const [minW, minH] = mainWindow.getMinimumSize();
+
+  activeResizeTimer = setInterval(() => {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMaximized()) {
+      stopWindowResizeLoop();
+      return;
+    }
+    const cur = screen.getCursorScreenPoint();
+    const dx = cur.x - startCursor.x;
+    const dy = cur.y - startCursor.y;
+
+    let { x, y, width, height } = startBounds;
+    if (edge.includes('e')) {
+      width = Math.max(minW, startBounds.width + dx);
+    }
+    if (edge.includes('s')) {
+      height = Math.max(minH, startBounds.height + dy);
+    }
+    if (edge.includes('w')) {
+      const nextW = Math.max(minW, startBounds.width - dx);
+      x = startBounds.x + (startBounds.width - nextW);
+      width = nextW;
+    }
+    if (edge.includes('n')) {
+      const nextH = Math.max(minH, startBounds.height - dy);
+      y = startBounds.y + (startBounds.height - nextH);
+      height = nextH;
+    }
+    mainWindow.setBounds({ x, y, width, height });
+  }, 16);
+});
+
+ipcMain.on('window:stopResize', () => {
+  stopWindowResizeLoop();
+});
+
 ipcMain.on('splash:progress', (event, data) => {
   if (splashWindow && !splashWindow.isDestroyed()) {
     splashWindow.webContents.send('splash:update', data);
@@ -187,17 +269,29 @@ ipcMain.handle('system:getInfo', () => ({
 }));
 
 // Auto Updater (GitHub Releases)
-ipcMain.handle('updater:check', async () => checkForUpdates());
-ipcMain.handle('updater:download', async (e, downloadUrl, assetName) =>
-  downloadUpdateAsset(downloadUrl, assetName, (prog) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('updater:progress', prog);
-    }
-  })
+ipcMain.handle('updater:check', async (_e, opts) => checkForUpdates(opts));
+ipcMain.handle('updater:download', async (_e, downloadUrl, assetName, expectedSize) =>
+  downloadUpdateAsset(
+    downloadUrl,
+    assetName,
+    (prog) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('updater:progress', prog);
+      }
+    },
+    expectedSize
+  )
 );
 ipcMain.handle('updater:cancel', () => cancelUpdateDownload());
-ipcMain.handle('updater:install', (e, filePath) => applyDownloadedUpdate(filePath));
-ipcMain.handle('updater:openExternal', (e, url) => {
+ipcMain.handle('updater:install', (_e, filePath) => {
+  try {
+    stopWindowResizeLoop();
+    stopSkinServer();
+    destroyDiscordRPC();
+  } catch (_) {}
+  return applyDownloadedUpdate(filePath);
+});
+ipcMain.handle('updater:openExternal', (_e, url) => {
   const safeUrl = typeof url === 'string' && url.startsWith('https://github.com/') ? url : RELEASES_PAGE_URL;
   return shell.openExternal(safeUrl);
 });

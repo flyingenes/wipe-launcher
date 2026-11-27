@@ -89,9 +89,9 @@ const api = window.wipeAPI || window.rogueAPI || {
   onGameExit: () => {},
   checkForUpdates: async () => ({
     hasUpdate: false,
-    currentVersion: '11.1.2',
-    latestVersion: '11.1.2',
-    tagName: 'v11.1.2',
+    currentVersion: '11.1.3',
+    latestVersion: '11.1.3',
+    tagName: 'v11.1.3',
     releaseName: 'WIPE V11.1',
     releaseNotes: '',
     releaseUrl: 'https://github.com/flyingenes/wipe-launcher/releases',
@@ -350,10 +350,52 @@ async function runWelcome() {
   window.addEventListener('keydown', skip, { once: true });
 }
 
+function applyWindowMaximizedState(isMax) {
+  document.body.classList.toggle('is-maximized', Boolean(isMax));
+}
+
 function setupWindowControls() {
   $('btnMinimize')?.addEventListener('click', () => api.minimizeWindow());
   $('btnMaximize')?.addEventListener('click', () => api.maximizeWindow());
   $('btnClose')?.addEventListener('click', () => api.closeWindow());
+
+  const navbar = document.querySelector('.navbar');
+  navbar?.addEventListener('dblclick', (e) => {
+    if (e.target.closest('button, a, input, select, .popover')) return;
+    api.maximizeWindow();
+  });
+
+  if (api.getWindowState) {
+    api.getWindowState().then((st) => applyWindowMaximizedState(st?.maximized)).catch(() => {});
+  }
+  if (api.onWindowState) {
+    api.onWindowState((st) => applyWindowMaximizedState(st?.maximized));
+  }
+
+  if (api.startWindowResize && api.stopWindowResize) {
+    let resizing = false;
+    const stopResize = () => {
+      if (!resizing) return;
+      resizing = false;
+      api.stopWindowResize();
+    };
+    document.querySelectorAll('[data-resize-edge]').forEach((grip) => {
+      grip.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || document.body.classList.contains('is-maximized')) return;
+        e.preventDefault();
+        resizing = true;
+        try {
+          grip.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        api.startWindowResize(grip.dataset.resizeEdge);
+      });
+      grip.addEventListener('pointerup', stopResize);
+      grip.addEventListener('pointercancel', stopResize);
+      grip.addEventListener('lostpointercapture', stopResize);
+    });
+    window.addEventListener('mouseup', stopResize);
+    window.addEventListener('blur', stopResize);
+  }
 }
 
 function setupNavigation() {
@@ -706,8 +748,10 @@ function setupAccountMenu() {
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (menu.classList.contains('open')) return closeAccountMenu();
+    const frame = $('windowFrame') || document.documentElement;
+    const fr = frame.getBoundingClientRect();
     const r = btn.getBoundingClientRect();
-    menu.style.right = `${Math.max(12, window.innerWidth - r.right)}px`;
+    menu.style.right = `${Math.max(12, fr.right - r.right)}px`;
     menu.classList.add('open');
     btn.classList.add('open');
   });
@@ -759,8 +803,15 @@ async function loadInitialData() {
     showSettingsPanel('appearance', true);
 
     if (config.autoUpdate !== false) {
-      setTimeout(() => {
-        runAutoUpdateCheck({ silentIfCurrent: true });
+      setTimeout(async () => {
+        const ok = await runAutoUpdateCheck({ silentIfCurrent: true });
+        if (!ok) {
+          setTimeout(() => {
+            if (appState.config?.autoUpdate !== false && !pendingUpdateInfo && !isDownloadingUpdate) {
+              runAutoUpdateCheck({ silentIfCurrent: true });
+            }
+          }, 20000);
+        }
       }, 2400);
       // Keep checking while the launcher stays open, so new fixes show up without a restart.
       setInterval(() => {
@@ -2501,7 +2552,7 @@ function renderReleaseNotesHtml(rawBody) {
 function refreshUpdaterSettingsRow() {
   const desc = $('settingUpdateVersionDesc');
   if (!desc) return;
-  const ver = appState.systemInfo?.appVersion || '11.1.2';
+  const ver = appState.systemInfo?.appVersion || '11.1.3';
   const mode = appState.systemInfo?.isPortable ? t('updater.targetPortable') : t('updater.targetSetup');
   desc.textContent = `${APP_VERSION} (v${ver}) · ${mode}`;
 }
@@ -2521,6 +2572,10 @@ function refreshUpdaterModalLabels() {
   const notesEl = $('updaterNotesBody');
   if (notesEl && !pendingUpdateInfo.releaseNotes) {
     notesEl.innerHTML = renderReleaseNotesHtml('');
+  }
+  const laterBtn = $('btnUpdaterLater');
+  if (laterBtn) {
+    laterBtn.textContent = isDownloadingUpdate ? t('updater.cancel') : t('updater.later');
   }
 }
 
@@ -2565,8 +2620,13 @@ function populateAndOpenUpdaterModal(info) {
     const progWrap = $('updaterProgressWrap');
     const progFill = $('updaterProgressFill');
     const confirmBtn = $('btnUpdaterConfirm');
+    const laterBtn = $('btnUpdaterLater');
     if (progWrap) progWrap.hidden = true;
     if (progFill) progFill.style.width = '0%';
+    if (laterBtn) {
+      laterBtn.disabled = false;
+      laterBtn.textContent = t('updater.later');
+    }
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('is-busy');
@@ -2577,8 +2637,25 @@ function populateAndOpenUpdaterModal(info) {
   $('modalUpdater')?.classList.add('open');
 }
 
+function waitUntilWelcomeCleared(maxWaitMs = 12000) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const poll = () => {
+      const welcomeActive =
+        document.visibilityState !== 'visible' ||
+        document.body.classList.contains('is-welcome') ||
+        Boolean($('welcome')?.isConnected);
+      if (!welcomeActive || Date.now() - started >= maxWaitMs) {
+        return resolve();
+      }
+      setTimeout(poll, 180);
+    };
+    poll();
+  });
+}
+
 async function runAutoUpdateCheck({ silentIfCurrent = true } = {}) {
-  if (isCheckingUpdate || !api.checkForUpdates) return;
+  if (isCheckingUpdate || !api.checkForUpdates) return true;
   isCheckingUpdate = true;
 
   const checkBtn = $('btnCheckUpdates');
@@ -2589,25 +2666,30 @@ async function runAutoUpdateCheck({ silentIfCurrent = true } = {}) {
   }
 
   try {
-    const info = await api.checkForUpdates();
+    const info = await api.checkForUpdates({ force: !silentIfCurrent });
     if (info && info.hasUpdate) {
+      pendingUpdateInfo = info;
+      const navBtn = $('btnNavUpdate');
+      const navLbl = $('navUpdateLabel');
+      if (navBtn) navBtn.hidden = false;
+      if (navLbl) navLbl.textContent = `${t('updater.navPill')} · v${info.latestVersion}`;
+
       appendConsoleLog('[WIPE/UPDATE]', `New release found: ${info.releaseName} (v${info.latestVersion})`);
-      // Wait if welcome intro is still covering the viewport
-      const welcomeEl = $('welcome');
-      if (welcomeEl && welcomeEl.isConnected) {
-        setTimeout(() => populateAndOpenUpdaterModal(info), 1600);
-      } else {
-        populateAndOpenUpdaterModal(info);
+      if (silentIfCurrent) {
+        await waitUntilWelcomeCleared();
       }
+      populateAndOpenUpdaterModal(info);
     } else if (!silentIfCurrent) {
-      const ver = info?.currentVersion || appState.systemInfo?.appVersion || '11.1.2';
+      const ver = info?.currentVersion || appState.systemInfo?.appVersion || '11.1.3';
       showToast(t('updater.upToDate').replace('{ver}', ver), 'check-circle');
     }
+    return true;
   } catch (err) {
     console.warn('[WIPE/UPDATE] Check error:', err);
     if (!silentIfCurrent) {
       showToast(t('updater.checkFailed').replace('{err}', err.message || 'Network error'), 'alert-triangle');
     }
+    return false;
   } finally {
     isCheckingUpdate = false;
     if (checkBtn) {
@@ -2639,7 +2721,10 @@ async function startUpdateDownloadAndInstall() {
   if (progStatus) progStatus.textContent = t('updater.downloading');
   if (progStats) progStats.textContent = '0%';
   if (progFill) progFill.style.width = '0%';
-  if (laterBtn) laterBtn.disabled = true;
+  if (laterBtn) {
+    laterBtn.disabled = false;
+    laterBtn.textContent = t('updater.cancel');
+  }
   if (confirmBtn) {
     confirmBtn.disabled = true;
     confirmBtn.classList.add('is-busy');
@@ -2649,10 +2734,12 @@ async function startUpdateDownloadAndInstall() {
   try {
     const res = await api.downloadUpdate(
       pendingUpdateInfo.asset.downloadUrl,
-      pendingUpdateInfo.asset.name
+      pendingUpdateInfo.asset.name,
+      pendingUpdateInfo.asset.size || 0
     );
     if (progStatus) progStatus.textContent = t('updater.installing');
     if (progFill) progFill.style.width = '100%';
+    if (laterBtn) laterBtn.disabled = true;
     if (confirmBtn) {
       confirmBtn.innerHTML = `${icon('loading-02')}<span>${escapeHtml(t('updater.installing'))}</span>`;
     }
@@ -2660,14 +2747,22 @@ async function startUpdateDownloadAndInstall() {
     await api.installUpdate(res.filePath);
   } catch (err) {
     isDownloadingUpdate = false;
-    if (laterBtn) laterBtn.disabled = false;
+    if (laterBtn) {
+      laterBtn.disabled = false;
+      laterBtn.textContent = t('updater.later');
+    }
     if (progWrap) progWrap.hidden = true;
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('is-busy');
       confirmBtn.innerHTML = `${icon('download-01')}<span id="btnUpdaterConfirmLabel">${escapeHtml(t('updater.downloadInstall'))}</span>`;
     }
-    showToast(t('updater.downloadFailed').replace('{err}', err.message || 'Error'), 'alert-triangle');
+    const msg = err?.message || 'Error';
+    if (/cancelled/i.test(msg)) {
+      showToast(t('updater.cancelled'), 'info-circle');
+    } else {
+      showToast(t('updater.downloadFailed').replace('{err}', msg), 'alert-triangle');
+    }
   }
 }
 
@@ -2687,7 +2782,10 @@ function setupAutoUpdater() {
   });
 
   const dismissUpdater = () => {
-    if (isDownloadingUpdate) return;
+    if (isDownloadingUpdate) {
+      api.cancelUpdateDownload?.();
+      return;
+    }
     closeModal('modalUpdater');
   };
 

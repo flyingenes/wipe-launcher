@@ -49,10 +49,15 @@ const notesFile = path.join(root, 'dist', 'release-notes.md');
 fs.writeFileSync(notesFile, notes);
 
 const tag = `v${newV}`;
-run(GH, ['release', 'create', tag,
-  path.join(root, 'dist', `WIPE V${newV} Setup.exe`),
-  path.join(root, 'dist', `WIPE V${newV}.exe`),
-  '--repo', REPO, '--title', `WIPE V${newV}`, '--notes-file', notesFile]);
+const setupExe = path.join(root, 'dist', `WIPE V${newV} Setup.exe`);
+const portableExe = path.join(root, 'dist', `WIPE V${newV}.exe`);
+const existing = spawnSync(GH, ['release', 'view', tag, '--repo', REPO], { cwd: root, stdio: 'ignore' });
+if (existing.status === 0) {
+  run(GH, ['release', 'upload', tag, setupExe, portableExe, '--clobber', '--repo', REPO]);
+  run(GH, ['release', 'edit', tag, '--repo', REPO, '--title', `WIPE V${newV}`, '--notes-file', notesFile]);
+} else {
+  run(GH, ['release', 'create', tag, setupExe, portableExe, '--repo', REPO, '--title', `WIPE V${newV}`, '--notes-file', notesFile]);
+}
 
 run('git', ['add', '-A']);
 spawnSync('git', ['commit', '-m', `release: ${tag}`], { cwd: root, stdio: 'inherit' });

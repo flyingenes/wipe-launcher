@@ -90,6 +90,9 @@
   --r-lg: 26px;
   --r-pill: 999px;
 
+  --win-pad: 10px;
+  --win-radius: 22px;
+
   --nav-h: 66px;
   --gutter: 40px;
 
@@ -165,10 +168,10 @@ html,
 body {
   height: 100%;
   overflow: hidden;
+  background: transparent;
 }
 
 body {
-  background: var(--page);
   color: var(--fg);
   font-family: var(--font-ui);
   font-size: 14px;
@@ -177,8 +180,85 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   user-select: none;
-  transition: background-color 0.3s var(--ease), color 0.3s var(--ease);
+  transition: color 0.3s var(--ease);
 }
+
+body.is-maximized {
+  --win-pad: 0px;
+  --win-radius: 0px;
+}
+
+/* ---------- Outer window frame (soft rounded obsidian shell in windowed mode) ---------- */
+.window-frame {
+  position: fixed;
+  inset: var(--win-pad);
+  border-radius: var(--win-radius);
+  background: var(--page);
+  overflow: hidden;
+  contain: paint;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.035),
+    0 14px 34px -8px rgba(0, 0, 0, 0.72);
+  transition: background-color 0.3s var(--ease), border-radius 0.22s var(--ease);
+}
+
+body.theme-light .window-frame {
+  box-shadow:
+    0 0 0 1px rgba(12, 12, 14, 0.06),
+    0 14px 34px -8px rgba(12, 12, 16, 0.22);
+}
+
+body.is-maximized .window-frame {
+  box-shadow: none;
+}
+
+.window-frame__rim {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  border-radius: var(--win-radius);
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+body.theme-light .window-frame__rim {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 0 0 1px rgba(12, 12, 14, 0.06);
+}
+
+body.is-maximized .window-frame__rim {
+  display: none;
+}
+
+/* ---------- Invisible resize grips around windowed outer frame ---------- */
+.win-resize-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  pointer-events: none;
+}
+
+body.is-maximized .win-resize-layer {
+  display: none;
+}
+
+.win-resize {
+  position: absolute;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+
+.win-resize--n  { top: 0; left: 16px; right: 16px; height: var(--win-pad); cursor: ns-resize; }
+.win-resize--s  { bottom: 0; left: 16px; right: 16px; height: var(--win-pad); cursor: ns-resize; }
+.win-resize--w  { left: 0; top: 16px; bottom: 16px; width: var(--win-pad); cursor: ew-resize; }
+.win-resize--e  { right: 0; top: 16px; bottom: 16px; width: var(--win-pad); cursor: ew-resize; }
+.win-resize--nw { top: 0; left: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+.win-resize--ne { top: 0; right: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.win-resize--sw { bottom: 0; left: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.win-resize--se { bottom: 0; right: 0; width: 18px; height: 18px; cursor: nwse-resize; }
 
 button,
 input,
@@ -245,7 +325,7 @@ textarea {
 /* ---------- App frame ---------- */
 .app {
   position: relative;
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;

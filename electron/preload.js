@@ -14,8 +14,10 @@ let appliedScale = 0;
 function applyAdaptiveScale() {
   try {
     const current = webFrame.getZoomFactor() || 1;
-    const physicalW = window.innerWidth * current;
-    const physicalH = window.innerHeight * current;
+    const isMax = Boolean(document.body && document.body.classList.contains('is-maximized'));
+    const framePad = isMax ? 0 : 20;
+    const physicalW = Math.max(320, window.innerWidth * current - framePad);
+    const physicalH = Math.max(240, window.innerHeight * current - framePad);
     const raw = Math.min(physicalW / BASE_W, physicalH / BASE_H);
     const next = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, raw)) * 20) / 20;
     if (next !== appliedScale) {
@@ -37,13 +39,25 @@ const api = {
   minimizeWindow: () => ipcRenderer.send('window:minimize'),
   maximizeWindow: () => ipcRenderer.send('window:maximize'),
   closeWindow: () => ipcRenderer.send('window:close'),
+  getWindowState: () => ipcRenderer.invoke('window:getState'),
+  onWindowState: (callback) => {
+    const listener = (_event, state) => {
+      callback(state);
+      requestAnimationFrame(applyAdaptiveScale);
+    };
+    ipcRenderer.on('window:state', listener);
+    return () => ipcRenderer.removeListener('window:state', listener);
+  },
+  startWindowResize: (edge) => ipcRenderer.send('window:startResize', edge),
+  stopWindowResize: () => ipcRenderer.send('window:stopResize'),
 
   // System Info
   getSystemInfo: () => ipcRenderer.invoke('system:getInfo'),
 
   // Auto Updater
-  checkForUpdates: () => ipcRenderer.invoke('updater:check'),
-  downloadUpdate: (downloadUrl, assetName) => ipcRenderer.invoke('updater:download', downloadUrl, assetName),
+  checkForUpdates: (opts) => ipcRenderer.invoke('updater:check', opts),
+  downloadUpdate: (downloadUrl, assetName, expectedSize) =>
+    ipcRenderer.invoke('updater:download', downloadUrl, assetName, expectedSize),
   cancelUpdateDownload: () => ipcRenderer.invoke('updater:cancel'),
   installUpdate: (filePath) => ipcRenderer.invoke('updater:install', filePath),
   openUpdateReleasePage: (url) => ipcRenderer.invoke('updater:openExternal', url),

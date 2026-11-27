@@ -8,6 +8,20 @@
 </head>
 <body class="is-welcome">
 
+  <!-- Outer invisible resize handles for frameless rounded window -->
+  <div class="win-resize-layer" aria-hidden="true">
+    <div class="win-resize win-resize--n" data-resize-edge="n"></div>
+    <div class="win-resize win-resize--s" data-resize-edge="s"></div>
+    <div class="win-resize win-resize--e" data-resize-edge="e"></div>
+    <div class="win-resize win-resize--w" data-resize-edge="w"></div>
+    <div class="win-resize win-resize--nw" data-resize-edge="nw"></div>
+    <div class="win-resize win-resize--ne" data-resize-edge="ne"></div>
+    <div class="win-resize win-resize--sw" data-resize-edge="sw"></div>
+    <div class="win-resize win-resize--se" data-resize-edge="se"></div>
+  </div>
+
+  <div class="window-frame" id="windowFrame">
+
   <!-- ============ WELCOME (plays once after the splash) ============ -->
   <div class="welcome" id="welcome" aria-hidden="true">
     <div class="welcome__art" id="welcomeArt"></div>
@@ -441,7 +455,7 @@
               <div class="setting-row">
                 <div class="setting-row__text">
                   <div class="setting-row__label" data-i18n="settings.updateRowLabel">Launcher updates</div>
-                  <div class="setting-row__desc" id="settingUpdateVersionDesc" data-i18n="settings.updateRowDesc">Current build: WIPE V11.1 (v11.1.2)</div>
+                  <div class="setting-row__desc" id="settingUpdateVersionDesc" data-i18n="settings.updateRowDesc">Current build: WIPE V11.1 (v11.1.3)</div>
                 </div>
                 <button type="button" class="btn btn-secondary" id="btnCheckUpdates">
                   <i data-icon="refresh-cw-01"></i><span id="btnCheckUpdatesLabel" data-i18n="settings.checkUpdates">Check for Updates</span>
@@ -689,7 +703,7 @@
         <div class="updater-ver-pair">
           <div class="updater-ver-col">
             <span class="eyebrow" data-i18n="updater.current">Current</span>
-            <span class="updater-ver-num updater-ver-num--dim" id="updaterCurrentVer">v11.1.2</span>
+            <span class="updater-ver-num updater-ver-num--dim" id="updaterCurrentVer">v11.1.3</span>
           </div>
           <span class="updater-ver-arrow"><i data-icon="arrow-right"></i></span>
           <div class="updater-ver-col">
@@ -749,6 +763,9 @@
   <div class="toast" id="toastNotification">
     <span class="toast__icon"><i data-icon="check"></i></span>
     <span id="toastText">Action completed</span>
+  </div>
+
+  <div class="window-frame__rim" aria-hidden="true"></div>
   </div>
 
   <script src="icons.js"></script>
